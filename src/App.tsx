@@ -6,6 +6,7 @@ import { LocalRepository } from './data/localRepository'
 import { RepositoryProvider } from './data/repositoryContext'
 import { isSupabaseConfigured, SupabaseRepository } from './data/supabaseRepository'
 import { LoginPage } from './features/auth/LoginPage'
+import { TimeTheme } from './theme/timeTheme'
 
 function SupabaseGate({ client }: { client: SupabaseClient }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
@@ -46,6 +47,7 @@ export default function App() {
   const local = useMemo(() => new LocalRepository(), [])
   return (
     <Router>
+      <TimeTheme />
       {client ? (
         <SupabaseGate client={client} />
       ) : (

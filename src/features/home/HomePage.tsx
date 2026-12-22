@@ -5,16 +5,19 @@ import { useRepository } from '../../data/repositoryContext'
 import type { ISODate } from '../../data/types'
 import { ExportButton } from '../export/ExportButton'
 
+const WEEKDAY = ['日', '月', '火', '水', '木', '金', '土']
+
 type Last = ISODate | null | undefined // undefined = 読み込み中
 
 const ENTRIES = [
-  { key: 'memo', to: '/memo', icon: '📝', title: 'メモ', hint: '思いついたら、すぐ' },
-  { key: 'morning', to: '/morning', icon: '☀️', title: 'モーニングページ', hint: '朝、頭の中を全部出す' },
-  { key: 'journal', to: '/journal', icon: '⏱', title: '5分間ジャーナル', hint: '朝と夜、決まった質問に答える' },
+  { key: 'memo', to: '/memo', title: 'メモ', hint: '思いついたら、すぐ' },
+  { key: 'morning', to: '/morning', title: 'モーニングページ', hint: '朝、頭の中を全部出す' },
+  { key: 'journal', to: '/journal', title: '5分間ジャーナル', hint: '朝と夜、決まった質問に答える' },
 ] as const
 
 export function HomePage() {
   const repo = useRepository()
+  const [now] = useState(() => new Date())
   const [last, setLast] = useState<Record<string, Last>>({})
 
   useEffect(() => {
@@ -29,10 +32,13 @@ export function HomePage() {
   return (
     <main className="page home">
       <h1>日記</h1>
+      <p className="today">
+        <span className="big">{`${now.getMonth() + 1}.${now.getDate()}`}</span>
+        <span className="weekday">{WEEKDAY[now.getDay()]}曜日</span>
+      </p>
       <nav className="entries">
         {ENTRIES.map((e) => (
           <Link key={e.key} to={e.to} className="entry">
-            <span className="icon" aria-hidden>{e.icon}</span>
             <span className="text">
               <strong>{e.title}</strong>
               <small>{e.hint}</small>
@@ -40,6 +46,7 @@ export function HomePage() {
                 {last[e.key] === undefined ? '' : last[e.key] ? `最後に書いた日：${formatDay(last[e.key]!)}` : 'まだ書いていません'}
               </small>
             </span>
+            <span className="arr" aria-hidden>→</span>
           </Link>
         ))}
       </nav>
