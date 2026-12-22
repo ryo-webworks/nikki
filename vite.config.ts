@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // claude.ai のアーティファクト用：相対パスで読み込み、PWA（Service Worker）は入れない
+  base: mode === 'artifact' ? './' : '/',
   plugins: [
     react(),
-    VitePWA({
+    mode !== 'artifact' && VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon-180.png'],
       manifest: {
@@ -29,4 +31,4 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     env: { TZ: 'Asia/Tokyo' },
   },
-})
+}))

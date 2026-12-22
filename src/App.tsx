@@ -1,6 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useMemo, useState } from 'react'
-import { BrowserRouter } from 'react-router'
+import { BrowserRouter, MemoryRouter } from 'react-router'
 import { AppRoutes } from './AppRoutes'
 import { LocalRepository } from './data/localRepository'
 import { RepositoryProvider } from './data/repositoryContext'
@@ -35,6 +35,9 @@ function SupabaseGate({ client }: { client: SupabaseClient }) {
   )
 }
 
+// claude.ai のアーティファクトでは URL のパスを使えないので、画面の移動はメモリ上で行う
+const Router = import.meta.env.MODE === 'artifact' ? MemoryRouter : BrowserRouter
+
 export default function App() {
   const client = useMemo(
     () => (isSupabaseConfigured() ? createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY) : null),
@@ -42,7 +45,7 @@ export default function App() {
   )
   const local = useMemo(() => new LocalRepository(), [])
   return (
-    <BrowserRouter>
+    <Router>
       {client ? (
         <SupabaseGate client={client} />
       ) : (
@@ -50,6 +53,6 @@ export default function App() {
           <AppRoutes />
         </RepositoryProvider>
       )}
-    </BrowserRouter>
+    </Router>
   )
 }
