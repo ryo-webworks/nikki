@@ -2,6 +2,7 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 import { useEffect, useMemo, useState } from 'react'
 import { BrowserRouter, MemoryRouter } from 'react-router'
 import { AppRoutes } from './AppRoutes'
+import { appUrl, routerBasename } from './basePath'
 import { LocalRepository } from './data/localRepository'
 import { RepositoryProvider } from './data/repositoryContext'
 import { isSupabaseConfigured, SupabaseRepository } from './data/supabaseRepository'
@@ -23,7 +24,7 @@ function SupabaseGate({ client }: { client: SupabaseClient }) {
     return (
       <LoginPage
         onSend={async (email) => {
-          const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } })
+          const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: appUrl(location.origin, import.meta.env.BASE_URL) } })
           if (error) throw error
         }}
       />
@@ -46,7 +47,7 @@ export default function App() {
   )
   const local = useMemo(() => new LocalRepository(), [])
   return (
-    <Router>
+    <Router basename={routerBasename(import.meta.env.BASE_URL)}>
       <TimeTheme />
       {client ? (
         <SupabaseGate client={client} />

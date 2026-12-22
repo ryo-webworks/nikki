@@ -5,7 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(({ mode }) => ({
   // claude.ai のアーティファクト用：相対パスで読み込み、PWA（Service Worker）は入れない
-  base: mode === 'artifact' ? './' : '/',
+  // GitHub Pages では BASE_PATH=/リポジトリ名/ で作る（https://<user>.github.io/<リポジトリ名>/ に置くため）
+  base: mode === 'artifact' ? './' : (process.env.BASE_PATH ?? '/'),
   plugins: [
     react(),
     mode !== 'artifact' && VitePWA({
@@ -15,7 +16,8 @@ export default defineConfig(({ mode }) => ({
         name: '日記',
         short_name: '日記',
         lang: 'ja',
-        start_url: '/',
+        start_url: '.',
+        scope: '.',
         display: 'standalone',
         background_color: '#fbf6ef',
         theme_color: '#fbf6ef',
