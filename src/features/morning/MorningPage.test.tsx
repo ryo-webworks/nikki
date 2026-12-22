@@ -29,6 +29,12 @@ describe('MorningPage', () => {
     expect((await repo.getMorningPage('2026-12-22'))?.body).toBe('眠い')
   })
 
+  it('案内文は書き方だけを伝える（「誰にも見せない」とは書かない）', async () => {
+    renderWithRepo(<MorningPage />, { path: '/morning' })
+    const box = await screen.findByRole('textbox')
+    expect(box).toHaveAttribute('placeholder', '頭に浮かんだことを、何でも。誤字も脱字もそのままで。')
+  })
+
   it('字数の目安を出すが、足りなくても注意しない', async () => {
     renderWithRepo(<MorningPage />, { path: '/morning' })
     await waitFor(() => expect(screen.getByRole('textbox')).toBeEnabled())

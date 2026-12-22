@@ -140,7 +140,7 @@ export function MorningPage() {
         ref={box}
         className={oneLine ? 'morning-body one-line' : 'morning-body'}
         aria-label="モーニングページ"
-        placeholder={oneLine ? '今の気持ちを1行で。' : '頭に浮かんだことを、何でも。誰にも見せないページです。誤字も脱字もそのままで。'}
+        placeholder={oneLine ? '今の気持ちを1行で。' : '頭に浮かんだことを、何でも。誤字も脱字もそのままで。'}
         value={body}
         disabled={!loaded}
         onChange={(e) => onChange(e.target.value)}
