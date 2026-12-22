@@ -53,4 +53,17 @@ describe('createMemoQueue', () => {
     expect(await q.flush()).toBe(0)
     expect(q.pending()).toHaveLength(1)
   })
+  it('保存に成功したら、同じメモの古い送信待ちは消え、他の送信待ちも送られる', async () => {
+    const { repo, state, inner } = flaky()
+    const q = createMemoQueue(repo, fakeStorage())
+    await q.save(memo('x', '2026-12-22T00:00:00.000Z'))
+    await q.save(memo('y', '2026-12-22T00:01:00.000Z'))
+    state.offline = false
+    expect(await q.save(memo('x', '2026-12-22T00:00:00.000Z', { useful: true, updatedAt: '2026-12-22T01:00:00.000Z' }))).toBe('saved')
+    expect(q.pending()).toEqual([])
+    expect(await q.flush()).toBe(0)
+    const saved = await inner.listMemos()
+    expect(saved.find((m) => m.id === 'x')?.useful).toBe(true)
+    expect(saved.map((m) => m.id).sort()).toEqual(['x', 'y'])
+  })
 })

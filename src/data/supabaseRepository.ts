@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { fetchAllPages } from './fetchAllPages'
 import type { ISODate, JournalEntry, Memo, MorningPage, Repository } from './types'
 
 export function isSupabaseConfigured(env: Record<string, string | undefined> = import.meta.env): boolean {
@@ -30,8 +31,9 @@ export class SupabaseRepository implements Repository {
   }
 
   async listMemos() {
-    const rows = check(await this.db.from('memos').select('*').order('created_at', { ascending: false }))
-    return (rows as MemoRow[]).map(toMemo)
+    const rows = await fetchAllPages(async (f, t) =>
+      check(await this.db.from('memos').select('*').order('created_at', { ascending: false }).order('id').range(f, t)) as MemoRow[])
+    return rows.map(toMemo)
   }
   async saveMemo(m: Memo) {
     check(await this.db.from('memos').upsert({
@@ -48,8 +50,9 @@ export class SupabaseRepository implements Repository {
     return row ? toMorning(row as MorningRow) : null
   }
   async listMorningPages() {
-    const rows = check(await this.db.from('morning_pages').select('*').order('date', { ascending: false }))
-    return (rows as MorningRow[]).map(toMorning)
+    const rows = await fetchAllPages(async (f, t) =>
+      check(await this.db.from('morning_pages').select('*').order('date', { ascending: false }).range(f, t)) as MorningRow[])
+    return rows.map(toMorning)
   }
   async saveMorningPage(p: MorningPage) {
     const cur = await this.getMorningPage(p.date)
@@ -62,8 +65,14 @@ export class SupabaseRepository implements Repository {
     return row ? toJournal(row as JournalRow) : null
   }
   async listJournals(from: ISODate, to: ISODate) {
-    const rows = check(await this.db.from('journal_entries').select('*').gte('date', from).lte('date', to).order('date'))
-    return (rows as JournalRow[]).map(toJournal)
+    const rows = await fetchAllPages(async (f, t) =>
+      check(await this.db.from('journal_entries').select('*').gte('date', from).lte('date', to).order('date').range(f, t)) as JournalRow[])
+    return rows.map(toJournal)
+  }
+  async listAllJournals() {
+    const rows = await fetchAllPages(async (f, t) =>
+      check(await this.db.from('journal_entries').select('*').order('date').range(f, t)) as JournalRow[])
+    return rows.map(toJournal)
   }
   async saveJournal(e: JournalEntry) {
     const cur = await this.getJournal(e.date)

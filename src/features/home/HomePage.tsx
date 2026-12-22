@@ -4,7 +4,6 @@ import { formatDay, today } from '../../data/date'
 import { useRepository } from '../../data/repositoryContext'
 import type { ISODate } from '../../data/types'
 import { ExportButton } from '../export/ExportButton'
-import { ALL_FROM, ALL_TO } from '../export/exportData'
 
 type Last = ISODate | null | undefined // undefined = 読み込み中
 
@@ -24,7 +23,7 @@ export function HomePage() {
     const fail = (k: string) => () => set(k)(null)
     repo.listMemos().then((ms) => set('memo')(ms[0] ? today(new Date(ms[0].createdAt)) : null), fail('memo'))
     repo.listMorningPages().then((ps) => set('morning')(ps[0]?.date ?? null), fail('morning'))
-    repo.listJournals(ALL_FROM, ALL_TO).then((js) => set('journal')(js.at(-1)?.date ?? null), fail('journal'))
+    repo.listAllJournals().then((js) => set('journal')(js.at(-1)?.date ?? null), fail('journal'))
   }, [repo])
 
   return (

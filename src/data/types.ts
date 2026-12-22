@@ -34,5 +34,6 @@ export interface Repository {
   saveMorningPage(p: MorningPage): Promise<void>
   getJournal(date: ISODate): Promise<JournalEntry | null>
   listJournals(from: ISODate, to: ISODate): Promise<JournalEntry[]>
+  listAllJournals(): Promise<JournalEntry[]> // 全件、date の古い順
   saveJournal(e: JournalEntry): Promise<void>
 }

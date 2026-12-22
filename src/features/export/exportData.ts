@@ -1,8 +1,5 @@
 import type { JournalEntry, Memo, MorningPage, Repository } from '../../data/types'
 
-export const ALL_FROM = '0000-01-01'
-export const ALL_TO = '9999-12-31'
-
 export interface ExportFile {
   version: 1
   exportedAt: string
@@ -12,11 +9,13 @@ export interface ExportFile {
 }
 
 /** 全データを1つにまとめる（第2段階のアプリへの引っ越し用） */
-export async function exportData(repo: Repository): Promise<ExportFile> {
+export async function exportData(repo: Repository, pendingMemos: Memo[] = []): Promise<ExportFile> {
   const [memos, morningPages, journals] = await Promise.all([
     repo.listMemos(),
     repo.listMorningPages(),
-    repo.listJournals(ALL_FROM, ALL_TO),
+    repo.listAllJournals(),
   ])
-  return { version: 1, exportedAt: new Date().toISOString(), memos, morningPages, journals }
+  const ids = new Set(pendingMemos.map((m) => m.id))
+  const allMemos = [...pendingMemos, ...memos.filter((m) => !ids.has(m.id))]
+  return { version: 1, exportedAt: new Date().toISOString(), memos: allMemos, morningPages, journals }
 }

@@ -61,6 +61,12 @@ export function runRepositoryContract(make: () => Repository | Promise<Repositor
       expect((await r.getJournal('2026-12-22'))?.morning.affirmation).toBe('新しい')
     })
 
+    it('ジャーナルを全部取り出せる（とても古い日付も含む）', async () => {
+      const r = await make()
+      for (const d of ['2026-12-01', '0001-01-01', '2026-10-01']) await r.saveJournal(journal(d))
+      expect((await r.listAllJournals()).map((e) => e.date)).toEqual(['0001-01-01', '2026-10-01', '2026-12-01'])
+    })
+
     it('機能ごとに独立していて、メモだけ保存しても他は空のまま', async () => {
       const r = await make()
       await r.saveMemo(memo('1', '2026-12-20T00:00:00.000Z'))

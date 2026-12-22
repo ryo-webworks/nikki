@@ -10,6 +10,8 @@ export function createMemoQueue(repo: Repository, storage: Storage = localStorag
   async function save(m: Memo): Promise<'saved' | 'queued'> {
     try {
       await repo.saveMemo(m)
+      setPending(pending().filter((p) => p.id !== m.id))
+      await flush()
       return 'saved'
     } catch {
       setPending([...pending().filter((p) => p.id !== m.id), m])

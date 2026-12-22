@@ -57,6 +57,9 @@ export class LocalRepository implements Repository {
       .filter((e) => e.date >= from && e.date <= to)
       .sort((a, b) => a.date.localeCompare(b.date))
   }
+  async listAllJournals() {
+    return Object.values(this.read<JournalEntry>(KEYS.journal)).sort((a, b) => a.date.localeCompare(b.date))
+  }
   async saveJournal(e: JournalEntry) {
     this.upsertNewer(KEYS.journal, e.date, e)
   }

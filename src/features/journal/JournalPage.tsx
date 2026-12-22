@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '../../components/PageHeader'
 import { formatDay, today } from '../../data/date'
+import { draftStore } from '../../data/drafts'
 import { useRepository } from '../../data/repositoryContext'
 import type { JournalEntry, Three } from '../../data/types'
 
 export const EVENING_FROM_HOUR = 15
+const SAVE_DELAY_MS = 1000
 
 const empty = (date: string): JournalEntry => ({
   date,
@@ -38,32 +40,92 @@ function ThreeFields({ label, values, onChange, disabled }: { label: string; val
 export function JournalPage() {
   const repo = useRepository()
   const date = today()
+  const drafts = useMemo(() => draftStore<JournalEntry>('journal'), [])
   const [entry, setEntry] = useState<JournalEntry>(empty(date))
   const [loaded, setLoaded] = useState(false)
-  const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'saved' | 'local'>('idle')
   const eveningFirst = new Date().getHours() >= EVENING_FROM_HOUR
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  /** 書きかけを送る。失敗したら端末に残ったまま */
+  const push = useCallback(async (): Promise<boolean> => {
+    const draft = drafts.get(date)
+    if (!draft) return true
+    try {
+      await repo.saveJournal(draft)
+      drafts.clearIf(date, draft.updatedAt)
+      return true
+    } catch {
+      setStatus('local')
+      return false
+    }
+  }, [repo, drafts, date])
+
+  const pushNow = useCallback(async () => {
+    if (timer.current) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+    return push()
+  }, [push])
 
   useEffect(() => {
-    repo.getJournal(date).then((e) => {
-      if (e) setEntry(e)
-      setLoaded(true)
-    })
-  }, [repo, date])
+    let alive = true
+    const draft = drafts.get(date)
+    repo
+      .getJournal(date)
+      .then((saved) => {
+        if (!alive) return
+        const useDraft = draft && (!saved || draft.updatedAt > saved.updatedAt)
+        const e = useDraft ? draft : saved
+        if (e) setEntry(e)
+        if (useDraft) void push()
+      })
+      .catch(() => {
+        if (!alive) return
+        if (draft) {
+          setEntry(draft)
+          setStatus('local')
+        }
+      })
+      .finally(() => alive && setLoaded(true))
+    return () => {
+      alive = false
+    }
+  }, [repo, drafts, date, push])
+
+  // アプリを閉じる・裏に回す・画面を離れるときは、待たずに送る
+  useEffect(() => {
+    const onHide = () => void pushNow()
+    const onVisibility = () => document.visibilityState === 'hidden' && void pushNow()
+    window.addEventListener('pagehide', onHide)
+    window.addEventListener('online', onHide)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', onHide)
+      window.removeEventListener('online', onHide)
+      document.removeEventListener('visibilitychange', onVisibility)
+      if (timer.current) void pushNow()
+    }
+  }, [pushNow])
 
   const edit = (patch: (e: JournalEntry) => JournalEntry) => {
-    setEntry((e) => patch(e))
+    setEntry((e) => {
+      const next = { ...patch(e), updatedAt: new Date().toISOString() }
+      drafts.set(date, next)
+      return next
+    })
     setStatus('idle')
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      timer.current = null
+      void push()
+    }, SAVE_DELAY_MS)
   }
 
   async function save() {
-    const next = { ...entry, updatedAt: new Date().toISOString() }
-    try {
-      await repo.saveJournal(next)
-      setEntry(next)
-      setStatus('saved')
-    } catch {
-      setStatus('error')
-    }
+    if (!drafts.get(date)) drafts.set(date, { ...entry, updatedAt: new Date().toISOString() })
+    if (await pushNow()) setStatus('saved')
   }
 
   const off = !loaded
@@ -104,7 +166,7 @@ export function JournalPage() {
       <div className="actions">
         <button type="button" onClick={save} disabled={off}>保存</button>
         {status === 'saved' && <span className="saved">保存しました</span>}
-        {status === 'error' && <span className="note">保存できませんでした。もう一度押してください。</span>}
+        {status === 'local' && <span className="note">この端末に保存しました。つながったら送ります</span>}
       </div>
     </main>
   )

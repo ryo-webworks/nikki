@@ -18,3 +18,12 @@ it('3機能すべての記録が入り、JSONにしても同じ内容のまま',
   expect([x.memos.length, x.morningPages.length, x.journals.length]).toEqual([2, 2, 2])
   expect(JSON.parse(JSON.stringify(x))).toEqual(x)
 })
+
+it('電波がなくて送信待ちのメモも書き出しに入る（同じidは送信待ちの方を使う）', async () => {
+  const repo = new LocalRepository(fakeStorage())
+  await repo.saveMemo(memo('1', '2026-12-20T00:00:00.000Z'))
+  const queued = [memo('2', '2026-12-21T00:00:00.000Z'), memo('1', '2026-12-20T00:00:00.000Z', { useful: true })]
+  const x = await exportData(repo, queued)
+  expect(x.memos.map((m) => m.id).sort()).toEqual(['1', '2'])
+  expect(x.memos.find((m) => m.id === '1')?.useful).toBe(true)
+})

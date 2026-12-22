@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { today } from '../../data/date'
 import { useRepository } from '../../data/repositoryContext'
+import { createMemoQueue } from '../memo/memoQueue'
 import { exportData } from './exportData'
 
 export function ExportButton() {
@@ -9,7 +10,7 @@ export function ExportButton() {
 
   async function download() {
     try {
-      const data = await exportData(repo)
+      const data = await exportData(repo, createMemoQueue(repo).pending())
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
       const a = document.createElement('a')
       a.href = url
