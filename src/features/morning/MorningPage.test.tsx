@@ -65,3 +65,38 @@ describe('MorningList', () => {
     expect(links[0]).toHaveTextContent('今日のこと')
   })
 })
+
+describe('MorningPage の前回の数行と1行モード', () => {
+  const page = (date: string, body: string) => ({ date, body, updatedAt: `${date}T00:00:00.000Z` })
+
+  it('前回のページの終わりの3行を、たためる形で出す', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-21T22:00:00Z')) // 12/22
+    const repo = new LocalRepository(fakeStorage())
+    await repo.saveMorningPage(page('2026-12-20', 'おととい'))
+    await repo.saveMorningPage(page('2026-12-21', 'いち\nに\n\nさん\nよん'))
+    renderWithRepo(<MorningPage />, { repo, path: '/morning' })
+    const box = await screen.findByText('前回 12月21日（月）の終わり')
+    const details = box.closest('details')!
+    expect(details).toHaveTextContent('に')
+    expect(details).toHaveTextContent('よん')
+    expect(details).not.toHaveTextContent('いち')
+    expect(details).not.toHaveTextContent('おととい')
+  })
+
+  it('前回がなければ何も出さない', async () => {
+    renderWithRepo(<MorningPage />, { path: '/morning' })
+    await waitFor(() => expect(screen.getByRole('textbox')).toBeEnabled())
+    expect(screen.queryByText(/前回/)).toBeNull()
+  })
+
+  it('「今日は1行だけ」にすると、字数の目安を消して1行でもよいと伝える', async () => {
+    renderWithRepo(<MorningPage />, { path: '/morning' })
+    await waitFor(() => expect(screen.getByRole('textbox')).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: '今日は1行だけ' }))
+    expect(screen.queryByText(/\/ 750 字/)).toBeNull()
+    expect(screen.getByText('1行でも、書けた日です')).toBeInTheDocument()
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+  })
+})
+

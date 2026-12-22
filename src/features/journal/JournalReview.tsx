@@ -6,6 +6,17 @@ import type { JournalEntry } from '../../data/types'
 
 const filled = (xs: string[]) => xs.filter((x) => x.trim())
 
+/** 例：'晴れ・睡眠 6.5時間・気分 ★5・元気' */
+function factsLine(e: JournalEntry): string {
+  const f = e.facts
+  return [
+    e.quick?.weather,
+    f?.sleep != null ? `睡眠 ${f.sleep}時間` : null,
+    f?.mood != null ? `気分 ★${f.mood}` : null,
+    f?.body,
+  ].filter(Boolean).join('・')
+}
+
 function Answers({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null
   return (
@@ -36,6 +47,8 @@ export function JournalReview() {
       {entries.map((e) => (
         <article key={e.date}>
           <h2>{formatDay(e.date)}</h2>
+          {factsLine(e) && <p className="facts-line">{factsLine(e)}</p>}
+          <Answers label="今日の1行" items={filled([e.quick?.line ?? ''])} />
           <Answers label="感謝していること" items={filled(e.morning.gratitude)} />
           <Answers label="よくするためにできること" items={filled(e.morning.improve)} />
           <Answers label="自分への一言" items={filled([e.morning.affirmation])} />

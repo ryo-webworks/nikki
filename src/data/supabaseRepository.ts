@@ -8,7 +8,10 @@ export function isSupabaseConfigured(env: Record<string, string | undefined> = i
 
 type MemoRow = { id: string; body: string; useful: boolean; todo: boolean; done: boolean; created_at: string; updated_at: string }
 type MorningRow = { date: string; body: string; updated_at: string }
-type JournalRow = { date: string; morning: JournalEntry['morning']; evening: JournalEntry['evening']; updated_at: string }
+type JournalRow = {
+  date: string; morning: JournalEntry['morning']; evening: JournalEntry['evening']
+  facts: JournalEntry['facts']; quick: JournalEntry['quick']; updated_at: string
+}
 
 const iso = (t: string) => new Date(t).toISOString()
 const toMemo = (r: MemoRow): Memo => ({
@@ -16,7 +19,9 @@ const toMemo = (r: MemoRow): Memo => ({
   createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
 })
 const toMorning = (r: MorningRow): MorningPage => ({ date: r.date, body: r.body, updatedAt: iso(r.updated_at) })
-const toJournal = (r: JournalRow): JournalEntry => ({ date: r.date, morning: r.morning, evening: r.evening, updatedAt: iso(r.updated_at) })
+const toJournal = (r: JournalRow): JournalEntry => ({
+  date: r.date, morning: r.morning, evening: r.evening, facts: r.facts ?? null, quick: r.quick ?? null, updatedAt: iso(r.updated_at),
+})
 
 function check<T>(res: { data: T; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message)
@@ -78,7 +83,7 @@ export class SupabaseRepository implements Repository {
     const cur = await this.getJournal(e.date)
     if (cur && cur.updatedAt > e.updatedAt) return
     check(await this.db.from('journal_entries').upsert(
-      { date: e.date, morning: e.morning, evening: e.evening, updated_at: e.updatedAt },
+      { date: e.date, morning: e.morning, evening: e.evening, facts: e.facts ?? null, quick: e.quick ?? null, updated_at: e.updatedAt },
       { onConflict: 'user_id,date' },
     ))
   }

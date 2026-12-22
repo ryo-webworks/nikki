@@ -61,6 +61,21 @@ export function runRepositoryContract(make: () => Repository | Promise<Repositor
       expect((await r.getJournal('2026-12-22'))?.morning.affirmation).toBe('新しい')
     })
 
+    it('ジャーナルの事実ログと1行日記も保存できる（無い日はそのまま）', async () => {
+      const r = await make()
+      const withFacts = journal('2026-12-22')
+      withFacts.facts = { sleep: 7.5, mood: 4, body: 'ふつう' }
+      withFacts.quick = { weather: '晴れ', line: '散歩した' }
+      await r.saveJournal(withFacts)
+      await r.saveJournal(journal('2026-12-21'))
+      const got = await r.getJournal('2026-12-22')
+      expect(got?.facts).toEqual({ sleep: 7.5, mood: 4, body: 'ふつう' })
+      expect(got?.quick).toEqual({ weather: '晴れ', line: '散歩した' })
+      const plain = await r.getJournal('2026-12-21')
+      expect(plain?.facts ?? null).toBeNull()
+      expect(plain?.quick ?? null).toBeNull()
+    })
+
     it('ジャーナルを全部取り出せる（とても古い日付も含む）', async () => {
       const r = await make()
       for (const d of ['2026-12-01', '0001-01-01', '2026-10-01']) await r.saveJournal(journal(d))

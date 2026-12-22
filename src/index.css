@@ -158,3 +158,47 @@ input:focus, textarea:focus { outline: 2px solid var(--hl); outline-offset: -1px
 
 /* ログイン */
 .login form { display: grid; gap: 10px; }
+
+/* 日付の横の「今日は1行だけ」 */
+.date-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.date-row .date { margin: 0; }
+button.one-line { padding: 4px 12px; font-size: .85rem; border-radius: 999px; }
+button.link { background: transparent; color: var(--muted); padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; font-size: .85rem; border-radius: 0; }
+
+/* 前回のモーニングページ */
+.prev { background: var(--paper); border: 1px solid var(--paper-line); border-radius: 14px; padding: 8px 14px; margin-bottom: 12px; color: var(--muted); font-size: .9rem; }
+.prev summary { cursor: pointer; }
+.prev p { margin: 4px 0 0; }
+.morning-body.one-line { min-height: 0; height: 5.5em; }
+
+/* 事実ログ */
+.facts { display: grid; gap: 6px; margin: 0 0 16px; padding: 10px 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--paper-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.fact { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.fact-name { width: 3em; color: var(--muted); font-size: .85rem; flex: none; }
+.fact select { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; color: inherit; font: inherit; }
+.stars { display: flex; }
+.stars .star { background: transparent; color: var(--line); padding: 6px 6px; font-size: 1.4rem; line-height: 1; border-radius: 8px; }
+.stars .star.on { color: var(--hl); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button, .chip-button { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 6px 14px; border-radius: 999px; font-size: .85rem; }
+.chips button[aria-pressed='true'] { background: var(--mark); color: var(--mark-ink); border-color: var(--mark); }
+
+/* 感謝のヒント */
+.hints { margin: -2px 0 10px; }
+.hint-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.hint-list .note { flex-basis: 100%; margin: 4px 0 0; }
+
+/* 1行だけ */
+.quick { display: grid; gap: 12px; margin-bottom: 12px; }
+.quick .note { margin: 0; }
+
+/* 5分の目安 */
+.five-slot { min-height: 12px; margin-bottom: 4px; }
+.five { margin: 0; }
+.five-bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.five-bar span { display: block; height: 100%; background: var(--hl); transition: width 1s linear; }
+.five .note { margin: 6px 0 0; }
+button.glow { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hl) 45%, transparent); }
+
+/* 振り返り */
+.facts-line { color: var(--muted); font-size: .85rem; margin: 0 0 4px; }

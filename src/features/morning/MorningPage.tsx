@@ -7,6 +7,9 @@ import { useRepository } from '../../data/repositoryContext'
 import type { MorningPage as Page } from '../../data/types'
 
 export const PAGE_GOAL = 750
+
+/** 空行を除いた最後の3行 */
+const lastLines = (body: string) => body.split('\n').filter((l) => l.trim()).slice(-3)
 const SAVE_DELAY_MS = 1000
 
 type Status = 'saved' | 'saving' | 'local'
@@ -21,6 +24,24 @@ export function MorningPage() {
   const [status, setStatus] = useState<Status>('saved')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const box = useRef<HTMLTextAreaElement>(null)
+  const [oneLine, setOneLine] = useState(false)
+  const [prev, setPrev] = useState<Page | null>(null)
+
+  // 前回のページ（この日より前で、何か書いてある一番新しいもの）
+  useEffect(() => {
+    let alive = true
+    setPrev(null)
+    repo
+      .listMorningPages()
+      .then((ps) => {
+        const before = ps.filter((p) => p.date < date && p.body.trim()).sort((a, b) => b.date.localeCompare(a.date))
+        if (alive) setPrev(before[0] ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [repo, date])
 
   /** 書きかけを送る。失敗したら端末に残ったまま */
   const push = useCallback(async () => {
@@ -103,18 +124,31 @@ export function MorningPage() {
       <PageHeader title="モーニングページ">
         <Link to="/morning/list" className="sub-link">これまでのページ</Link>
       </PageHeader>
-      <p className="date">{formatDay(date)}</p>
+      <div className="date-row">
+        <p className="date">{formatDay(date)}</p>
+        <button type="button" className="quiet one-line" onClick={() => setOneLine((o) => !o)}>
+          {oneLine ? 'たっぷり書く' : '今日は1行だけ'}
+        </button>
+      </div>
+      {prev && (
+        <details className="prev" open>
+          <summary>前回 {formatDay(prev.date)}の終わり</summary>
+          {lastLines(prev.body).map((l, i) => <p key={i}>{l}</p>)}
+        </details>
+      )}
       <textarea
         ref={box}
-        className="morning-body"
+        className={oneLine ? 'morning-body one-line' : 'morning-body'}
         aria-label="モーニングページ"
-        placeholder="頭に浮かんだことを、何でも。誰にも見せないページです。"
+        placeholder={oneLine ? '今の気持ちを1行で。' : '頭に浮かんだことを、何でも。誰にも見せないページです。誤字も脱字もそのままで。'}
         value={body}
         disabled={!loaded}
         onChange={(e) => onChange(e.target.value)}
       />
       <p className="status">
-        <span className="counter">{count} / {PAGE_GOAL} 字</span>
+        {oneLine
+          ? <span className="counter">1行でも、書けた日です</span>
+          : <span className="counter">{count} / {PAGE_GOAL} 字</span>}
         <span className="saved">
           {status === 'saved' ? '保存済み' : status === 'saving' ? '保存中…' : 'この端末に保存しました。つながったら送ります'}
         </span>

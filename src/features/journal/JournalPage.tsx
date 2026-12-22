@@ -5,6 +5,7 @@ import { formatDay, today } from '../../data/date'
 import { draftStore } from '../../data/drafts'
 import { useRepository } from '../../data/repositoryContext'
 import type { JournalEntry, Three } from '../../data/types'
+import { EMPTY_FACTS, EMPTY_QUICK, FactsLog, FiveMinuteBar, FIVE_MINUTES, GratitudeHints, QuickEntry, useElapsed } from './JournalExtras'
 
 export const EVENING_FROM_HOUR = 15
 const SAVE_DELAY_MS = 1000
@@ -15,6 +16,11 @@ const empty = (date: string): JournalEntry => ({
   evening: { good: ['', '', ''], better: '' },
   updatedAt: '',
 })
+
+/** 1行だけ書いて、ほかの欄が空の日 */
+const isQuickDay = (e: JournalEntry) =>
+  Boolean(e.quick?.line.trim()) &&
+  ![...e.morning.gratitude, ...e.morning.improve, e.morning.affirmation, ...e.evening.good, e.evening.better].some((x) => x.trim())
 
 function ThreeFields({ label, values, onChange, disabled }: { label: string; values: Three; onChange: (v: Three) => void; disabled: boolean }) {
   return (
@@ -46,6 +52,9 @@ export function JournalPage() {
   const [status, setStatus] = useState<'idle' | 'saved' | 'local'>('idle')
   const eveningFirst = new Date().getHours() >= EVENING_FROM_HOUR
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [quickMode, setQuickMode] = useState(false)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const elapsed = useElapsed(startedAt)
 
   /** 書きかけを送る。失敗したら端末に残ったまま */
   const push = useCallback(async (): Promise<boolean> => {
@@ -78,13 +87,17 @@ export function JournalPage() {
         if (!alive) return
         const useDraft = draft && (!saved || draft.updatedAt > saved.updatedAt)
         const e = useDraft ? draft : saved
-        if (e) setEntry(e)
+        if (e) {
+          setEntry(e)
+          setQuickMode(isQuickDay(e))
+        }
         if (useDraft) void push()
       })
       .catch(() => {
         if (!alive) return
         if (draft) {
           setEntry(draft)
+          setQuickMode(isQuickDay(draft))
           setStatus('local')
         }
       })
@@ -116,6 +129,7 @@ export function JournalPage() {
       return next
     })
     setStatus('idle')
+    setStartedAt((t) => t ?? Date.now())
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => {
       timer.current = null
@@ -134,6 +148,14 @@ export function JournalPage() {
       <h2>朝</h2>
       <ThreeFields label="今日感謝していること" values={entry.morning.gratitude} disabled={off}
         onChange={(v) => edit((e) => ({ ...e, morning: { ...e.morning, gratitude: v } }))} />
+      <GratitudeHints
+        onQuick={() => setQuickMode(true)}
+        onPick={(hint) => edit((e) => {
+          const g = [...e.morning.gratitude] as Three
+          const i = g.findIndex((x) => !x.trim())
+          if (i >= 0) g[i] = hint
+          return { ...e, morning: { ...e.morning, gratitude: g } }
+        })} />
       <ThreeFields label="今日をよくするためにできること" values={entry.morning.improve} disabled={off}
         onChange={(v) => edit((e) => ({ ...e, morning: { ...e.morning, improve: v } }))} />
       <label>
@@ -161,10 +183,27 @@ export function JournalPage() {
       <PageHeader title="5分間ジャーナル">
         <Link to="/journal/review" className="sub-link">振り返る</Link>
       </PageHeader>
-      <p className="date">{formatDay(date)}</p>
-      {eveningFirst ? [evening, morning] : [morning, evening]}
+      <div className="date-row">
+        <p className="date">{formatDay(date)}</p>
+        {quickMode
+          ? <button type="button" className="quiet one-line" onClick={() => setQuickMode(false)}>全部の欄に戻す</button>
+          : <button type="button" className="quiet one-line" onClick={() => setQuickMode(true)} disabled={off}>今日は1行だけ</button>}
+      </div>
+      <FactsLog facts={entry.facts ?? EMPTY_FACTS} disabled={off}
+        onChange={(f) => edit((e) => ({ ...e, facts: f }))} />
+      {quickMode ? (
+        <>
+          <QuickEntry quick={entry.quick ?? EMPTY_QUICK} disabled={off}
+            onChange={(q) => edit((e) => ({ ...e, quick: q }))} />
+        </>
+      ) : (
+        <>
+          <div className="five-slot">{startedAt !== null && <FiveMinuteBar elapsed={elapsed} />}</div>
+          {eveningFirst ? [evening, morning] : [morning, evening]}
+        </>
+      )}
       <div className="actions">
-        <button type="button" onClick={save} disabled={off}>保存</button>
+        <button type="button" onClick={save} disabled={off} className={elapsed >= FIVE_MINUTES && !quickMode ? 'glow' : undefined}>保存</button>
         {status === 'saved' && <span className="saved">保存しました</span>}
         {status === 'local' && <span className="note">この端末に保存しました。つながったら送ります</span>}
       </div>

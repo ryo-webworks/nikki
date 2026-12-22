@@ -18,10 +18,30 @@ export interface MorningPage {
 
 export type Three = [string, string, string]
 
+export const WEATHERS = ['晴れ', 'くもり', '雨', '雪'] as const
+export type Weather = (typeof WEATHERS)[number]
+export const BODIES = ['元気', 'ふつう', 'だるい'] as const
+export type Body = (typeof BODIES)[number]
+
+/** タップだけで残す事実（キプチョゲの練習日誌のように、考えずに書けるもの） */
+export interface Facts {
+  sleep: number | null // 時間
+  mood: number | null // 1〜5
+  body: Body | null
+}
+
+/** 「今日は1行だけ」の日の記録 */
+export interface Quick {
+  weather: Weather | null
+  line: string
+}
+
 export interface JournalEntry {
   date: ISODate
   morning: { gratitude: Three; improve: Three; affirmation: string }
   evening: { good: Three; better: string }
+  facts?: Facts | null
+  quick?: Quick | null
   updatedAt: string
 }
 
