@@ -16,6 +16,11 @@ export function MorningPage() {
   const [saved, setSaved] = useState(true)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latest = useRef<string | null>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (loaded) box.current?.focus()
+  }, [loaded])
 
   useEffect(() => {
     let alive = true
@@ -63,13 +68,13 @@ export function MorningPage() {
       </PageHeader>
       <p className="date">{formatDay(date)}</p>
       <textarea
+        ref={box}
         className="morning-body"
         aria-label="モーニングページ"
         placeholder="頭に浮かんだことを、何でも。誰にも見せないページです。"
         value={body}
         disabled={!loaded}
         onChange={(e) => onChange(e.target.value)}
-        autoFocus
       />
       <p className="status">
         <span className="counter">{count} / {PAGE_GOAL} 字</span>

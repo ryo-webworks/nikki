@@ -47,6 +47,13 @@ describe('MorningPage', () => {
   })
 })
 
+describe('MorningPage の入力欄', () => {
+  it('読み込みが終わると、すぐ書けるようにカーソルが入る', async () => {
+    renderWithRepo(<MorningPage />, { path: '/morning' })
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus())
+  })
+})
+
 describe('MorningList', () => {
   it('日付の新しい順に並び、それぞれのページへのリンクがある', async () => {
     const repo = new LocalRepository(fakeStorage())
