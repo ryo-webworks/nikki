@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderWithRepo } from '../../test/renderWithRepo'
@@ -53,4 +53,40 @@ describe('MemoPage', () => {
     await userEvent.click(screen.getByRole('tab', { name: '全部' }))
     expect(items()).toHaveLength(2)
   })
+
+  async function doneTodo(body: string) {
+    await addMemo(body)
+    const li = (await screen.findByText(body)).closest('li')!
+    await userEvent.click(within(li).getByRole('button', { name: 'やること' }))
+    await userEvent.click(await within(li).findByRole('checkbox', { name: '完了' }))
+    return li
+  }
+
+  it('やり終えた「やること」だけに「消す」が出る', async () => {
+    renderWithRepo(<MemoPage />)
+    await addMemo('ただのメモ')
+    await addMemo('まだのやること')
+    const todo = screen.getByText('まだのやること').closest('li')!
+    await userEvent.click(within(todo).getByRole('button', { name: 'やること' }))
+    const li = await doneTodo('終わったやること')
+    expect(within(li).getByRole('button', { name: '消す' })).toBeInTheDocument()
+    expect(within(todo).queryByRole('button', { name: '消す' })).toBeNull()
+    expect(within(screen.getByText('ただのメモ').closest('li')!).queryByRole('button', { name: '消す' })).toBeNull()
+  })
+
+  it('「消す」を押すと一覧と保存先から消え、「元に戻す」で戻せる', async () => {
+    const { repo } = renderWithRepo(<MemoPage />)
+    const li = await doneTodo('牛乳を買う')
+    await userEvent.click(within(li).getByRole('button', { name: '消す' }))
+    await waitFor(() => expect(screen.queryByText('牛乳を買う')).toBeNull())
+    expect(await repo.listMemos()).toHaveLength(0)
+
+    expect(screen.getByRole('status')).toHaveTextContent('「牛乳を買う」を消しました')
+    await userEvent.click(screen.getByRole('button', { name: '元に戻す' }))
+    expect(await screen.findByText('牛乳を買う')).toBeInTheDocument()
+    const back = await repo.listMemos()
+    expect(back).toHaveLength(1)
+    expect(back[0]).toMatchObject({ body: '牛乳を買う', todo: true, done: true })
+  })
 })
+

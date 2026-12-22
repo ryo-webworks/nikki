@@ -33,5 +33,11 @@ export function createMemoQueue(repo: Repository, storage: Storage = localStorag
     return sent
   }
 
-  return { save, flush, pending }
+  /** 消す。送信待ちからも外すので、あとで送られて復活しない */
+  async function remove(id: string): Promise<void> {
+    setPending(pending().filter((p) => p.id !== id))
+    await repo.deleteMemo(id)
+  }
+
+  return { save, flush, pending, remove }
 }

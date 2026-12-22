@@ -202,3 +202,15 @@ button.glow { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hl) 45%, transparen
 
 /* 振り返り */
 .facts-line { color: var(--muted); font-size: .85rem; margin: 0 0 4px; }
+
+/* やり終えたメモを消す */
+.memo-list .marks button.remove { color: var(--hl); border-color: var(--hl); }
+.toast {
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(92vw, 520px); display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  padding: 10px 12px 10px 16px; border-radius: 14px; font-size: .9rem;
+  background: var(--ink); color: var(--bg); box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+}
+.toast-text { display: flex; min-width: 0; white-space: nowrap; }
+.toast-body { overflow: hidden; text-overflow: ellipsis; }
+.toast button { flex: none; background: transparent; color: var(--bg); border: 1px solid currentColor; padding: 6px 12px; font-weight: 700; }

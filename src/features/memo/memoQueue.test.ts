@@ -66,4 +66,26 @@ describe('createMemoQueue', () => {
     expect(saved.find((m) => m.id === 'x')?.useful).toBe(true)
     expect(saved.map((m) => m.id).sort()).toEqual(['x', 'y'])
   })
+
+  it('消したメモは送信待ちからも消え、あとで送られない', async () => {
+    const { repo, state, inner } = flaky()
+    const q = createMemoQueue(repo, fakeStorage())
+    await q.save(memo('1', '2026-12-22T00:00:00.000Z'))
+    expect(q.pending()).toHaveLength(1)
+    await q.remove('1')
+    expect(q.pending()).toEqual([])
+    state.offline = false
+    await q.flush()
+    expect(await inner.listMemos()).toEqual([])
+  })
+
+  it('保存済みのメモを消すと、保存先からも消える', async () => {
+    const { repo, state, inner } = flaky()
+    state.offline = false
+    const q = createMemoQueue(repo, fakeStorage())
+    await q.save(memo('1', '2026-12-22T00:00:00.000Z'))
+    await q.remove('1')
+    expect(await inner.listMemos()).toEqual([])
+  })
 })
+

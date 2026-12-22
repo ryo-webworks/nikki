@@ -5,6 +5,7 @@ import type { Memo } from '../../data/types'
 import { createMemoQueue } from './memoQueue'
 
 type Filter = 'all' | 'useful' | 'todo'
+const UNDO_MS = 6000
 const FILTERS: [Filter, string][] = [['all', '全部'], ['useful', '使える'], ['todo', 'やること']]
 
 export function MemoPage() {
@@ -15,6 +16,9 @@ export function MemoPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [offline, setOffline] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
+  const [removed, setRemoved] = useState<Memo | null>(null)
+  const [removeFailed, setRemoveFailed] = useState(false)
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   async function reload() {
     const saved = await repo.listMemos().catch(() => [] as Memo[])
@@ -47,6 +51,32 @@ export function MemoPage() {
     input.current?.focus()
     await put({ id: crypto.randomUUID(), body, useful: false, todo: false, done: false, createdAt: now, updatedAt: now })
   }
+
+  async function remove(m: Memo) {
+    setMemos((ms) => ms.filter((x) => x.id !== m.id))
+    setRemoveFailed(false)
+    try {
+      await queue.remove(m.id)
+    } catch {
+      setRemoveFailed(true)
+      await reload()
+      return
+    }
+    setRemoved(m)
+    if (undoTimer.current) clearTimeout(undoTimer.current)
+    undoTimer.current = setTimeout(() => setRemoved(null), UNDO_MS)
+  }
+
+  async function undo() {
+    if (!removed) return
+    const m = removed
+    setRemoved(null)
+    await put({ ...m, updatedAt: new Date().toISOString() })
+  }
+
+  useEffect(() => () => {
+    if (undoTimer.current) clearTimeout(undoTimer.current)
+  }, [])
 
   const update = (m: Memo, patch: Partial<Memo>) => put({ ...m, ...patch, updatedAt: new Date().toISOString() })
   const shown = memos.filter((m) => filter === 'all' || m[filter])
@@ -86,12 +116,20 @@ export function MemoPage() {
             <div className="marks">
               <button aria-pressed={m.useful} onClick={() => update(m, { useful: !m.useful })}>使える</button>
               <button aria-pressed={m.todo} onClick={() => update(m, { todo: !m.todo })}>やること</button>
+              {m.todo && m.done && <button className="remove" onClick={() => remove(m)}>消す</button>}
               <time>{new Date(m.createdAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</time>
             </div>
           </li>
         ))}
       </ul>
       {shown.length === 0 && <p className="empty">まだメモはありません。</p>}
+      {removed && (
+        <div className="toast" role="status">
+          <span className="toast-text"><span className="toast-body">「{removed.body}</span>」を消しました</span>
+          <button type="button" onClick={undo}>元に戻す</button>
+        </div>
+      )}
+      {removeFailed && <p className="note" role="status">電波がないため消せませんでした。つながってから、もう一度押してください。</p>}
     </main>
   )
 }
