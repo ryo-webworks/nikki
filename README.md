@@ -1,32 +1,25 @@
-# React + TypeScript + Vite
+# 日記
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+メモ・モーニングページ・5分間ジャーナルの 3 つを、スマホと Mac で使える日記アプリ（第 1 段階：Web アプリ）。
 
-Currently, two official plugins are available:
+## 動かす
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Supabase を設定していないときは、ブラウザの中だけに保存して動く。
+
+## 同期を有効にする（Supabase）
+
+1. Supabase でプロジェクトを作る
+2. SQL Editor で `supabase/migrations/0001_init.sql` を実行する
+3. Authentication → URL Configuration の Site URL に、アプリの URL を入れる
+4. `.env.example` を `.env` にコピーし、Project URL と anon key を入れる
+
+## テスト
+
+```bash
+npm test
+```
