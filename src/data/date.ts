@@ -15,3 +15,11 @@ export function addMonths(date: ISODate, n: number): ISODate {
   target.setDate(Math.min(d, last))
   return fmt(target)
 }
+
+const WEEK = ['日', '月', '火', '水', '木', '金', '土']
+
+/** '2026-12-22' → '12月22日（火）' */
+export function formatDay(date: ISODate): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return `${m}月${d}日（${WEEK[new Date(y, m - 1, d).getDay()]}）`
+}
